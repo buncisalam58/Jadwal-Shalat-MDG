@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Back Office Jadwal-Shalat v6.2</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+  body { background: #031711; color: #fefce8; padding: 16px; max-width: 720px; margin: 0 auto; padding-bottom: 95px; }
+  header { text-align: center; padding: 16px 0; border-bottom: 1px solid rgba(250,204,21,0.25); margin-bottom: 18px; }
+  header h1 { font-size: 21px; color: #facc15; }
+  header p { font-size: 13px; color: #a7f3d0; margin-top: 4px; }
+  .card { background: #06281e; border-radius: 14px; padding: 16px; margin-bottom: 16px; border: 1px solid rgba(250,204,21,0.25); }
+  .card h2 { font-size: 14px; color: #facc15; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+  label { display: block; font-size: 13px; color: #a7f3d0; margin-bottom: 6px; font-weight: 600; }
+  input[type="text"], input[type="number"], input[type="password"], textarea, select {
+    width: 100%; padding: 11px; border-radius: 10px; border: 1px solid #047857;
+    background: #02120d; color: #fff; font-size: 14px; margin-bottom: 12px;
+  }
+  input[type="range"] {
+    width: 100%; accent-color: #facc15; margin-bottom: 12px; cursor: pointer;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  @media (max-width: 500px) { .grid-5 { grid-template-columns: repeat(2, 1fr); } }
+  .row-toggle { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #047857; gap: 10px; }
+  .row-toggle:last-child { border-bottom: none; }
+  button {
+    background: #10b981; color: #fff; border: none; padding: 12px 16px; border-radius: 10px;
+    font-size: 14px; font-weight: 700; cursor: pointer; width: 100%;
+  }
+  button.secondary { background: #047857; font-size: 13px; padding: 10px; }
+  button.danger { background: #ef4444; font-size: 12px; padding: 6px 10px; width: auto; }
+  .avatar-preview { width: 76px; height: 76px; border-radius: 14px; object-fit: cover; border: 2px solid #facc15; background: #02120d; }
+  .bg-preview { width: 100%; height: 110px; border-radius: 12px; object-fit: cover; border: 2px solid #facc15; background: #02120d; margin-bottom: 10px; }
+  .list-item { display: flex; align-items: center; gap: 10px; background: #02120d; padding: 9px; border-radius: 10px; margin-bottom: 8px; }
+  .list-item img { width: 54px; height: 72px; object-fit: contain; border-radius: 6px; background: #06281e; }
+  .list-item .info { flex: 1; font-size: 13px; overflow: hidden; }
+  .save-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #031711; padding: 12px 16px; border-top: 1px solid rgba(250,204,21,0.3); z-index: 50; }
+  .save-bar button { max-width: 720px; margin: 0 auto; display: block; background: #facc15; color: #022c22; font-weight: 900; box-shadow: 0 4px 15px rgba(250,204,21,0.35); }
+  #toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); background: #facc15; color: #022c22; padding: 10px 20px; border-radius: 20px; font-weight: 800; display: none; z-index: 99; }
+</style>
+</head>
+<body>
+
+<div id="toast">✅ Pengaturan Diterapkan ke Layar TV!</div>
+
+<header>
+  <h1>🕌 Back Office Jadwal-Shalat v6.2</h1>
+  <p>Kontrol penuh layar masjid dari HP atau Browser PC</p>
+</header>
+
+<div id="loginScreen" class="card" style="margin-top:24px;">
+  <h2>🔒 Login Admin Back Office</h2>
+  <p style="font-size:13px; color:#a7f3d0; margin-bottom:14px;">Masukkan password admin untuk mengatur tampilan TV. (Password bawaan: <b>123456</b>)</p>
+  <label>Password Admin</label>
+  <input type="password" id="loginPasswordInput" placeholder="Masukkan password...">
+  <button type="button" onclick="doLogin()">🔓 Masuk ke Pengaturan</button>
+  <p id="loginError" style="color:#ef4444; font-size:13px; margin-top:10px; text-align:center;"></p>
+</div>
+
+<div id="adminPanel" style="display:none;">
+  <div class="card">
+    <h2>1. Identitas & Logo Masjid</h2>
+    <label>Nama Masjid / Musholla</label>
+    <input type="text" id="ownerName" placeholder="Masjid Daarussalaam Ganjuran">
+
+    <label>Alamat Lengkap</label>
+    <input type="text" id="ownerAddress" placeholder="Jl. Kinanti 99 Ganjuran Manukan Condongcatur Depok Sleman">
+
+    <label>Logo Masjid (Tampil di Pojok Kiri Atas)</label>
+    <div style="display:flex; align-items:center; gap:12px; margin-bottom:6px;">
+      <img id="photoPreview" class="avatar-preview">
+      <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+        <button type="button" class="secondary" onclick="document.getElementById('photoInput').click()">📷 Pilih Logo Masjid dari HP/PC</button>
+        <button type="button" class="danger" onclick="removePhoto()">Reset ke Logo Default</button>
+      </div>
+      <input type="file" id="photoInput" accept="image/*" style="display:none" onchange="uploadProfilePhoto(event)">
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2. Background Layar & Tingkat Transparansi Kotak</h2>
+    <label>Gambar Background Paling Belakang (Foto Masjid / Pemandangan Islami)</label>
+    <img id="bgPreview" class="bg-preview" alt="Preview Background">
+    <div style="display:flex; gap:8px; margin-bottom:14px;">
+      <button type="button" class="secondary" onclick="document.getElementById('bgInput').click()">🖼️ Ganti Gambar Background</button>
+      <button type="button" class="danger" onclick="removeBgImage()">Reset Background Default</button>
+    </div>
+    <input type="file" id="bgInput" accept="image/*" style="display:none" onchange="uploadBgImage(event)">
+
+    <label>Tingkat Kepekatan / Transparansi Kotak Menu: <span id="opacityValText" style="color:#facc15;">72%</span></label>
+    <input type="range" id="cardOpacityRange" min="20" max="95" value="72" oninput="document.getElementById('opacityValText').textContent = this.value + '%'">
+
+    <label>Kegelapan Lapisan Background (Agar Tulisan Tetap Jelas): <span id="bgDimValText" style="color:#facc15;">25%</span></label>
+    <input type="range" id="bgDimRange" min="0" max="75" value="25" oninput="document.getElementById('bgDimValText').textContent = this.value + '%'">
+
+    <div class="row-toggle">
+      <span>Tema Nuansa Kotak TV</span>
+      <select id="themeSelect" style="width:auto; margin-bottom:0;">
+        <option value="dark">🌙 Hijau Zamrud & Emas (Islami)</option>
+        <option value="light">☀️ Putih Cerah Transparan</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>3. Lokasi Kota & Jadwal Kemenag RI</h2>
+    <label>Cari Kota / Kabupaten</label>
+    <div style="display:flex; gap:8px; margin-bottom:8px;">
+      <input type="text" id="cityInput" placeholder="Contoh: Sleman, Yogyakarta" style="margin-bottom:0;">
+      <button type="button" class="secondary" style="width:auto; white-space:nowrap;" onclick="searchCity()">🔍 Cari</button>
+    </div>
+    <p id="cityStatus" style="font-size:12px; color:#facc15; margin-bottom:12px;"></p>
+
+    <label>Koreksi Waktu Ihtiyat Kemenag RI (Menit, default +2 menit)</label>
+    <input type="number" id="ihtiyatInput" min="-10" max="15" value="2">
+  </div>
+
+  <div class="card">
+    <h2>4. Jeda Iqamah & Animasi Sedang Shalat</h2>
+    <label>Waktu Menunggu Adzan ke Iqamah (Menit per Waktu Shalat)</label>
+    <div class="grid-5">
+      <div><label style="font-size:11px;">Subuh</label><input type="number" id="iqFajr" min="0" max="60" value="15"></div>
+      <div><label style="font-size:11px;">Dzuhur</label><input type="number" id="iqDhuhr" min="0" max="60" value="10"></div>
+      <div><label style="font-size:11px;">Ashar</label><input type="number" id="iqAsr" min="0" max="60" value="10"></div>
+      <div><label style="font-size:11px;">Maghrib</label><input type="number" id="iqMaghrib" min="0" max="60" value="7"></div>
+      <div><label style="font-size:11px;">Isya</label><input type="number" id="iqIsha" min="0" max="60" value="10"></div>
+    </div>
+
+    <label>Durasi Layar Animasi "Sedang Melaksanakan Shalat" (Menit)</label>
+    <input type="number" id="shalatDurationInput" min="1" max="45" value="10">
+  </div>
+
+  <div class="card">
+    <h2>5. Galeri Pamflet / Foto Slideshow (Sisi Kiri Tengah)</h2>
+    <label>Mode Tampilan Ukuran Pamflet / Poster</label>
+    <select id="pamphletFitSelect">
+      <option value="contain">📐 Pas Ukuran Asli Pamflet (Tidak Terpotong)</option>
+      <option value="cover">🖼️ Penuhi Kotak (Full Frame)</option>
+    </select>
+
+    <input type="text" id="slideCaptionInput" placeholder="Keterangan pamflet/foto (opsional)...">
+    <button type="button" class="secondary" onclick="document.getElementById('slideInput').click()">➕ Tambah Pamflet / Foto Slideshow (Maks. 6)</button>
+    <input type="file" id="slideInput" accept="image/*" style="display:none" onchange="addSlidePhoto(event)">
+    <div id="slidesList" style="margin-top:12px;"></div>
+  </div>
+
+  <div class="card">
+    <h2>6. Slide Info Masjid (Di Samping Pamflet)</h2>
+    <input type="text" id="infoTitleInput" placeholder="Judul Info (misal: Kajian Rutin Ba'da Maghrib)">
+    <textarea id="infoDescInput" rows="2" placeholder="Isi pengumuman / informasi masjid..."></textarea>
+    <button type="button" class="secondary" onclick="addInfoSlide()">➕ Tambah Slide Info</button>
+    <div id="infoSlidesList" style="margin-top:12px;"></div>
+  </div>
+
+  <div class="card">
+    <h2>7. Agenda Kegiatan Masjid</h2>
+    <div class="grid-2">
+      <input type="text" id="agendaTimeInput" placeholder="Waktu (misal: Ahad, 06.00 WIB)">
+      <input type="text" id="agendaTitleInput" placeholder="Nama Kegiatan">
+    </div>
+    <button type="button" class="secondary" onclick="addAgenda()">➕ Tambah Agenda Masjid</button>
+    <div id="agendasList" style="margin-top:12px;"></div>
+  </div>
+
+  <div class="card">
+    <h2>8. QR Donasi / Infaq Masjid</h2>
+    <label>Judul QR Donasi</label>
+    <input type="text" id="qrTitleInput" placeholder="Contoh: Scan QRIS Infaq & Sedekah Masjid">
+    <label>Keterangan Bawah QR</label>
+    <input type="text" id="qrSubInput" placeholder="Contoh: Jazakumullahu Khairan Katsiran">
+    <div style="display:flex; gap:8px;">
+      <button type="button" class="secondary" onclick="document.getElementById('qrInput').click()">💳 Upload Gambar QRIS</button>
+      <button type="button" class="danger" onclick="removeQr()">Hapus QR</button>
+    </div>
+    <input type="file" id="qrInput" accept="image/*" style="display:none" onchange="uploadQrImage(event)">
+    <div id="qrPreviewBox" style="margin-top:10px; text-align:center;"></div>
+  </div>
+
+  <div class="card">
+    <h2>9. Suara Adzan & Murottal Pra-Adzan</h2>
+    <label>Suara Pengingat Adzan</label>
+    <div style="display:flex; gap:8px; margin-bottom:12px;">
+      <select id="adzanSelect" onchange="toggleCustomMp3Box()" style="margin-bottom:0;">
+        <option value="adzan_merdu">🕌 Nada Adzan Merdu (Maqam Hijaz)</option>
+        <option value="bedug_chime">🥁 Bedug & Gema Masjid</option>
+        <option value="soft_bell">🔔 Bel Lembut 3 Nada</option>
+        <option value="custom_mp3">🎵 Upload File MP3 Adzan Sendiri</option>
+        <option value="off">🔇 Mati (Tanpa Suara)</option>
+      </select>
+      <button type="button" class="secondary" style="width:auto; white-space:nowrap;" onclick="previewAdzanFromPhone()">🔊 Tes</button>
+    </div>
+
+    <div id="customMp3Box" style="display:none; background:#02120d; padding:12px; border-radius:10px; margin-bottom:12px;">
+      <label>Pilih File MP3 Adzan (Maks. 1.5 MB)</label>
+      <button type="button" class="secondary" onclick="document.getElementById('mp3Input').click()">🎵 Upload MP3 Adzan</button>
+      <input type="file" id="mp3Input" accept="audio/*" style="display:none" onchange="uploadCustomMp3(event)">
+      <p id="mp3Status" style="font-size:12px; color:#facc15; margin-top:6px;"></p>
+    </div>
+
+    <div class="row-toggle">
+      <span>Aktifkan Murottal Sebelum Adzan</span>
+      <select id="murottalEnabled" style="width:auto; margin-bottom:0;">
+        <option value="false">Nonaktif</option>
+        <option value="true">Aktif</option>
+      </select>
+    </div>
+    <div style="margin-top:10px;">
+      <label>Putar Murottal Berapa Menit Sebelum Adzan?</label>
+      <input type="number" id="murottalBeforeInput" min="1" max="30" value="10">
+      <button type="button" class="secondary" onclick="document.getElementById('murottalInput').click()">📖 Upload File MP3 Murottal (Maks. 1.8 MB)</button>
+      <input type="file" id="murottalInput" accept="audio/*" style="display:none" onchange="uploadMurottalMp3(event)">
+      <p id="murottalStatus" style="font-size:12px; color:#facc15; margin-top:6px;"></p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>10. Mutiara Hadits, Running Text & Password Admin</h2>
+    <textarea id="hadithTextInput" rows="2" placeholder="Teks terjemahan hadits baru..."></textarea>
+    <input type="text" id="hadithSourceInput" placeholder="Perawi (contoh: HR. Bukhari & Muslim)">
+    <button type="button" class="secondary" onclick="addHadith()">➕ Tambah Hadits</button>
+    <div id="hadithsList" style="margin-top:12px; margin-bottom:14px;"></div>
+
+    <label>Running Text Bawah</label>
+    <textarea id="runningText" rows="2" placeholder="Ketik pengumuman berjalan..."></textarea>
+
+    <label style="margin-top:10px;">Password Admin Back Office</label>
+    <input type="text" id="newAdminPass" placeholder="Minimal 4 karakter">
+  </div>
+
+  <div class="save-bar">
+    <button type="button" onclick="saveToTV()">🚀 Simpan & Terapkan ke Layar TV</button>
+  </div>
+</div>
+
+<audio id="phone-preview-player"></audio>
+
+<script>
+let authPass = sessionStorage.getItem('bo_admin_pass') || '';
+let cfg = {
+  adminPassword: '123456',
+  ownerName: 'Masjid Daarussalaam Ganjuran',
+  ownerAddress: 'Jl. Kinanti 99 Ganjuran Manukan Condongcatur Depok Sleman',
+  city: 'Sleman, Yogyakarta',
+  lat: -7.7569,
+  lon: 110.4022,
+  method: 20,
+  ihtiyatMinutes: 2,
+  iqamahWait: { Fajr: 15, Dhuhr: 10, Asr: 10, Maghrib: 7, Isha: 10 },
+  shalatDuration: 10,
+  murottalEnabled: false,
+  murottalBeforeMinutes: 10,
+  murottalAudio: '',
+  adzanType: 'adzan_merdu',
+  customAdzanAudio: '',
+  theme: 'dark',
+  bgImage: '',
+  cardOpacity: 72,
+  bgDim: 25,
+  pamphletFit: 'contain',
+  photo: '',
+  runningText: '',
+  slides: [],
+  infoSlides: [],
+  agendas: [],
+  qrDonationImage: '',
+  qrDonationTitle: '',
+  qrDonationSub: '',
+  hadiths: []
+};
+
+async function doLogin() {
+  const pass = document.getElementById('loginPasswordInput').value.trim();
+  if (!pass) return;
+  try {
+    const res = await fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: pass })
+    });
+    if (res.ok) {
+      authPass = pass;
+      sessionStorage.setItem('bo_admin_pass', pass);
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('adminPanel').style.display = 'block';
+      loadFromTV();
+    } else {
+      document.getElementById('loginError').textContent = '❌ Password salah!';
+    }
+  } catch (e) {
+    document.getElementById('loginError').textContent = '❌ Gagal terhubung ke STB TV.';
+  }
+}
+
+async function loadFromTV() {
+  try {
+    const res = await fetch('/api/config', { headers: { 'X-Admin-Pass': authPass } });
+    if (!res.ok) {
+      sessionStorage.removeItem('bo_admin_pass');
+      document.getElementById('loginScreen').style.display = 'block';
+      document.getElementById('adminPanel').style.display = 'none';
+      return;
+    }
+    const data = await res.json();
+    cfg = { ...cfg, ...data, iqamahWait: { ...cfg.iqamahWait, ...(data.iqamahWait || {}) } };
+
+    document.getElementById('ownerName').value = cfg.ownerName || 'Masjid Daarussalaam Ganjuran';
+    document.getElementById('ownerAddress').value = cfg.ownerAddress || 'Jl. Kinanti 99 Ganjuran Manukan Condongcatur Depok Sleman';
+    document.getElementById('photoPreview').src = cfg.photo || '';
+    document.getElementById('bgPreview').src = cfg.bgImage || '';
+
+    const op = cfg.cardOpacity ?? 72;
+    document.getElementById('cardOpacityRange').value = op;
+    document.getElementById('opacityValText').textContent = op + '%';
+
+    const dim = cfg.bgDim ?? 25;
+    document.getElementById('bgDimRange').value = dim;
+    document.getElementById('bgDimValText').textContent = dim + '%';
+
+    document.getElementById('pamphletFitSelect').value = cfg.pamphletFit || 'contain';
+
+    document.getElementById('cityInput').value = cfg.city || '';
+    document.getElementById('cityStatus').textContent = `Koordinat aktif: ${cfg.lat}, ${cfg.lon} (Metode Kemenag RI)`;
+    document.getElementById('ihtiyatInput').value = cfg.ihtiyatMinutes ?? 2;
+
+    document.getElementById('iqFajr').value = cfg.iqamahWait.Fajr ?? 15;
+    document.getElementById('iqDhuhr').value = cfg.iqamahWait.Dhuhr ?? 10;
+    document.getElementById('iqAsr').value = cfg.iqamahWait.Asr ?? 10;
+    document.getElementById('iqMaghrib').value = cfg.iqamahWait.Maghrib ?? 7;
+    document.getElementById('iqIsha').value = cfg.iqamahWait.Isha ?? 10;
+    document.getElementById('shalatDurationInput').value = cfg.shalatDuration ?? 10;
+
+    document.getElementById('adzanSelect').value = cfg.adzanType || 'adzan_merdu';
+    toggleCustomMp3Box();
+    if (cfg.customAdzanAudio) document.getElementById('mp3Status').textContent = '✅ File MP3 Adzan tersimpan di TV';
+
+    document.getElementById('murottalEnabled').value = String(Boolean(cfg.murottalEnabled));
+    document.getElementById('murottalBeforeInput').value = cfg.murottalBeforeMinutes ?? 10;
+    if (cfg.murottalAudio) document.getElementById('murottalStatus').textContent = '✅ File MP3 Murottal tersimpan di TV';
+
+    document.getElementById('qrTitleInput').value = cfg.qrDonationTitle || '';
+    document.getElementById('qrSubInput').value = cfg.qrDonationSub || '';
+    renderQrPreview();
+
+    document.getElementById('runningText').value = cfg.runningText || '';
+    document.getElementById('themeSelect').value = cfg.theme || 'dark';
+    document.getElementById('newAdminPass').value = cfg.adminPassword || authPass;
+
+    renderSlides();
+    renderInfoSlides();
+    renderAgendas();
+    renderHadiths();
+  } catch (e) {
+    alert('Gagal memuat pengaturan dari STB TV.');
+  }
+}
+
+function toggleCustomMp3Box() {
+  document.getElementById('customMp3Box').style.display =
+    (document.getElementById('adzanSelect').value === 'custom_mp3') ? 'block' : 'none';
+}
+
+function previewAdzanFromPhone() {
+  const type = document.getElementById('adzanSelect').value;
+  if (type === 'off') return;
+  if (type === 'custom_mp3' && cfg.customAdzanAudio) {
+    const p = document.getElementById('phone-preview-player');
+    p.src = cfg.customAdzanAudio;
+    p.play();
+    return;
+  }
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  [523.25, 659.25, 783.99].forEach((freq, idx) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.35, ctx.currentTime + idx * 0.35);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.35 + 0.6);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(ctx.currentTime + idx * 0.35);
+    osc.stop(ctx.currentTime + idx * 0.35 + 0.65);
+  });
+}
+
+function uploadCustomMp3(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (file.size > 1600000) { alert('Ukuran file maks. 1.5 MB'); return; }
+  const r = new FileReader();
+  r.onload = ev => { cfg.customAdzanAudio = ev.target.result; document.getElementById('mp3Status').textContent = `✅ Siap: ${file.name}`; };
+  r.readAsDataURL(file);
+}
+
+function uploadMurottalMp3(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (file.size > 1900000) { alert('Ukuran file murottal maks. 1.8 MB'); return; }
+  const r = new FileReader();
+  r.onload = ev => { cfg.murottalAudio = ev.target.result; document.getElementById('murottalStatus').textContent = `✅ Siap: ${file.name}`; };
+  r.readAsDataURL(file);
+}
+
+function compressImage(file, maxW, maxH, square, cb) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      let w = img.width, h = img.height, sx = 0, sy = 0, sw = w, sh = h;
+      if (square) {
+        const min = Math.min(w, h);
+        sx = (w - min) / 2; sy = (h - min) / 2; sw = min; sh = min;
+        canvas.width = maxW; canvas.height = maxH;
+      } else {
+        const ratio = Math.min(maxW / w, maxH / h, 1);
+        canvas.width = Math.round(w * ratio);
+        canvas.height = Math.round(h * ratio);
+      }
+      canvas.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+      cb(canvas.toDataURL('image/jpeg', 0.82));
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function uploadProfilePhoto(e) {
+  if (!e.target.files[0]) return;
+  compressImage(e.target.files[0], 240, 240, true, url => { cfg.photo = url; document.getElementById('photoPreview').src = url; });
+}
+function removePhoto() { cfg.photo = ''; document.getElementById('photoPreview').src = ''; }
+
+function uploadBgImage(e) {
+  if (!e.target.files[0]) return;
+  compressImage(e.target.files[0], 1280, 720, false, url => {
+    cfg.bgImage = url;
+    document.getElementById('bgPreview').src = url;
+  });
+}
+function removeBgImage() {
+  cfg.bgImage = '';
+  document.getElementById('bgPreview').src = '';
+}
+
+function addSlidePhoto(e) {
+  if (!e.target.files[0]) return;
+  if (!cfg.slides) cfg.slides = [];
+  if (cfg.slides.length >= 6) { alert('Maksimal 6 pamflet/foto slideshow'); return; }
+  const cap = document.getElementById('slideCaptionInput').value.trim();
+  // Preserve full aspect ratio of pamphlet (up to 900x1200)
+  compressImage(e.target.files[0], 900, 1200, false, url => {
+    cfg.slides.push({ image: url, caption: cap });
+    document.getElementById('slideCaptionInput').value = '';
+    renderSlides();
+  });
+}
+function deleteSlide(i) { cfg.slides.splice(i, 1); renderSlides(); }
+function renderSlides() {
+  const el = document.getElementById('slidesList');
+  el.innerHTML = (cfg.slides || []).map((s, i) => `
+    <div class="list-item"><img src="${s.image}"><div class="info">${s.caption || 'Pamflet #' + (i+1)}</div><button type="button" class="danger" onclick="deleteSlide(${i})">Hapus</button></div>
+  `).join('');
+}
+
+function addInfoSlide() {
+  const title = document.getElementById('infoTitleInput').value.trim();
+  const desc = document.getElementById('infoDescInput').value.trim();
+  if (!title && !desc) return;
+  if (!cfg.infoSlides) cfg.infoSlides = [];
+  cfg.infoSlides.push({ title, desc });
+  document.getElementById('infoTitleInput').value = '';
+  document.getElementById('infoDescInput').value = '';
+  renderInfoSlides();
+}
+function deleteInfoSlide(i) { cfg.infoSlides.splice(i, 1); renderInfoSlides(); }
+function renderInfoSlides() {
+  const el = document.getElementById('infoSlidesList');
+  el.innerHTML = (cfg.infoSlides || []).map((s, i) => `
+    <div class="list-item"><div class="info"><b>${s.title}</b><br><span style="color:#a7f3d0">${s.desc}</span></div><button type="button" class="danger" onclick="deleteInfoSlide(${i})">Hapus</button></div>
+  `).join('');
+}
+
+function addAgenda() {
+  const time = document.getElementById('agendaTimeInput').value.trim();
+  const title = document.getElementById('agendaTitleInput').value.trim();
+  if (!title) return;
+  if (!cfg.agendas) cfg.agendas = [];
+  cfg.agendas.push({ time, title });
+  document.getElementById('agendaTimeInput').value = '';
+  document.getElementById('agendaTitleInput').value = '';
+  renderAgendas();
+}
+function deleteAgenda(i) { cfg.agendas.splice(i, 1); renderAgendas(); }
+function renderAgendas() {
+  const el = document.getElementById('agendasList');
+  el.innerHTML = (cfg.agendas || []).map((a, i) => `
+    <div class="list-item"><div class="info"><b style="color:#facc15">${a.time}</b> — ${a.title}</div><button type="button" class="danger" onclick="deleteAgenda(${i})">Hapus</button></div>
+  `).join('');
+}
+
+function uploadQrImage(e) {
+  if (!e.target.files[0]) return;
+  compressImage(e.target.files[0], 360, 360, true, url => { cfg.qrDonationImage = url; renderQrPreview(); });
+}
+function removeQr() { cfg.qrDonationImage = ''; renderQrPreview(); }
+function renderQrPreview() {
+  const box = document.getElementById('qrPreviewBox');
+  box.innerHTML = cfg.qrDonationImage ? `<img src="${cfg.qrDonationImage}" style="width:120px;height:120px;border-radius:10px;background:#fff;padding:4px;">` : '';
+}
+
+function addHadith() {
+  const text = document.getElementById('hadithTextInput').value.trim();
+  const source = document.getElementById('hadithSourceInput').value.trim();
+  if (!text) return;
+  if (!cfg.hadiths) cfg.hadiths = [];
+  cfg.hadiths.push({ text, source: source || 'Al-Hadits' });
+  document.getElementById('hadithTextInput').value = '';
+  document.getElementById('hadithSourceInput').value = '';
+  renderHadiths();
+}
+function deleteHadith(i) { cfg.hadiths.splice(i, 1); renderHadiths(); }
+function renderHadiths() {
+  const el = document.getElementById('hadithsList');
+  el.innerHTML = (cfg.hadiths || []).map((h, i) => `
+    <div class="list-item"><div class="info">"${h.text}" <b style="color:#facc15">(${h.source})</b></div><button type="button" class="danger" onclick="deleteHadith(${i})">Hapus</button></div>
+  `).join('');
+}
+
+async function searchCity() {
+  const q = document.getElementById('cityInput').value.trim();
+  if (!q) return;
+  document.getElementById('cityStatus').textContent = 'Mencari koordinat...';
+  try {
+    const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=id`);
+    const data = await res.json();
+    if (data && data.results && data.results.length > 0) {
+      const r = data.results[0];
+      cfg.city = `${r.name}${r.admin1 ? ', ' + r.admin1 : ''}`;
+      cfg.lat = r.latitude;
+      cfg.lon = r.longitude;
+      document.getElementById('cityInput').value = cfg.city;
+      document.getElementById('cityStatus').textContent = `✅ Ditemukan: ${cfg.city} (${cfg.lat}, ${cfg.lon})`;
+    } else {
+      document.getElementById('cityStatus').textContent = '❌ Kota tidak ditemukan.';
+    }
+  } catch (e) {
+    document.getElementById('cityStatus').textContent = '❌ Gagal mencari kota.';
+  }
+}
+
+async function saveToTV() {
+  cfg.ownerName = document.getElementById('ownerName').value.trim();
+  cfg.ownerAddress = document.getElementById('ownerAddress').value.trim();
+  cfg.cardOpacity = parseInt(document.getElementById('cardOpacityRange').value, 10) || 72;
+  cfg.bgDim = parseInt(document.getElementById('bgDimRange').value, 10) ?? 25;
+  cfg.pamphletFit = document.getElementById('pamphletFitSelect').value;
+
+  cfg.ihtiyatMinutes = parseInt(document.getElementById('ihtiyatInput').value, 10) || 0;
+
+  cfg.iqamahWait = {
+    Fajr: parseInt(document.getElementById('iqFajr').value, 10) || 0,
+    Dhuhr: parseInt(document.getElementById('iqDhuhr').value, 10) || 0,
+    Asr: parseInt(document.getElementById('iqAsr').value, 10) || 0,
+    Maghrib: parseInt(document.getElementById('iqMaghrib').value, 10) || 0,
+    Isha: parseInt(document.getElementById('iqIsha').value, 10) || 0
+  };
+  cfg.shalatDuration = parseInt(document.getElementById('shalatDurationInput').value, 10) || 10;
+
+  cfg.adzanType = document.getElementById('adzanSelect').value;
+  cfg.murottalEnabled = (document.getElementById('murottalEnabled').value === 'true');
+  cfg.murottalBeforeMinutes = parseInt(document.getElementById('murottalBeforeInput').value, 10) || 10;
+
+  cfg.qrDonationTitle = document.getElementById('qrTitleInput').value.trim();
+  cfg.qrDonationSub = document.getElementById('qrSubInput').value.trim();
+
+  cfg.runningText = document.getElementById('runningText').value.trim();
+  cfg.theme = document.getElementById('themeSelect').value;
+  const newPass = document.getElementById('newAdminPass').value.trim();
+  if (newPass.length >= 4) cfg.adminPassword = newPass;
+
+  try {
+    const res = await fetch('/api/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Admin-Pass': authPass },
+      body: JSON.stringify(cfg)
+    });
+    if (res.ok) {
+      authPass = cfg.adminPassword;
+      sessionStorage.setItem('bo_admin_pass', authPass);
+      const toast = document.getElementById('toast');
+      toast.style.display = 'block';
+      setTimeout(() => toast.style.display = 'none', 2500);
+    } else {
+      alert('Sesi login habis, silakan login ulang.');
+    }
+  } catch (e) {
+    alert('Gagal menyimpan ke STB TV.');
+  }
+}
+
+if (authPass) {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('adminPanel').style.display = 'block';
+  loadFromTV();
+}
+</script>
+</body>
+</html>
